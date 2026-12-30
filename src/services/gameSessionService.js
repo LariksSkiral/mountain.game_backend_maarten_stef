@@ -6,6 +6,9 @@ import { generateSessionCode } from '../utils/generateSessionCode.js';
 // Sleutel: de sessiecode. Alleen in het geheugen, dus weg na een herstart.
 const sessions = new Map();
 
+// De host telt mee: host plus één speler die joint.
+const MAX_PLAYERS = 2;
+
 export function createSession(hostId) {
   let code = generateSessionCode();
 
@@ -23,21 +26,49 @@ export function createSession(hostId) {
   return session;
 }
 
-// Geeft de sessie terug, of null als de code niet bestaat.
+// Geeft { session } terug, of { error } als meedoen niet kan.
 export function addPlayer(input, playerId) {
   // De invoer komt van de client en kan dus alles zijn, niet alleen tekst.
   const code = typeof input === 'string' ? input.trim().toUpperCase() : '';
   const session = sessions.get(code);
 
-  if (!session) return null;
+  if (!session) return { error: 'not-found' };
+
+  // Wie al meedoet neemt geen extra plek in en mag dus opnieuw joinen.
+  if (!session.players.has(playerId) && session.players.size >= MAX_PLAYERS) {
+    return { error: 'full' };
+  }
 
   session.players.add(playerId);
-  return session;
+  return { session };
 }
 
-// Zoekt op scherm, omdat we bij een disconnect alleen het socket-id kennen.
-export function removeSessionsByHost(hostId) {
-  for (const [code, session] of sessions) {
-    if (session.hostId === hostId) sessions.delete(code);
+// Maakt de plek vrij van een vertrokken speler. We kennen alleen het socket-id,
+// dus zoeken we in alle sessies. De host slaan we over: als die vertrekt,
+// stopt de hele sessie (removeSessionsByHost).
+export function removePlayer(playerId) {
+  const left = [];
+
+  for (const session of sessions.values()) {
+    // delete geeft true terug als de speler echt in de Set zat.
+    if (session.hostId !== playerId && session.players.delete(playerId)) {
+      left.push(session);
+    }
   }
+
+  return left;
+}
+
+// Geeft de verwijderde codes terug, zodat de spelers een melding kunnen krijgen.
+export function removeSessionsByHost(hostId) {
+  const removed = [];
+
+  for (const [code, session] of sessions) {
+    if (session.hostId === hostId) {
+      sessions.delete(code);
+      removed.push(code);
+    }
+  }
+
+  return removed;
 }
