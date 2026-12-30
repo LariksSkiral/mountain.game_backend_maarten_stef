@@ -41,9 +41,10 @@ export function registerControllerSocket(socket) {
     const isAxis = (value) => Number.isFinite(value) && value >= -1 && value <= 1;
     if (!isAxis(x) || !isAxis(y) || typeof jump !== 'boolean') return;
 
-    // nsp.to in plaats van socket.to: socket.to slaat de afzender over, en de
-    // host is zelf speler 1. We sturen alleen de gecontroleerde velden door.
-    socket.nsp.to(player.session.hostId).emit('player:input', {
+    // De room met de sessiecode bevat beide spelers. nsp.to in plaats van
+    // socket.to, want socket.to slaat de afzender over en die moet de input ook
+    // zien. We sturen alleen de gecontroleerde velden door.
+    socket.nsp.to(player.session.code).emit('player:input', {
       playerNumber: player.playerNumber,
       x,
       y,
