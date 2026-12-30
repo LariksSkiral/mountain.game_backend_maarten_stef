@@ -1,5 +1,5 @@
 // Socket events from a player's controller, such as joining a session and sending input.
-import { addPlayer, removePlayer } from '../services/gameSessionService.js';
+import { addPlayer, findPlayer, removePlayer } from '../services/gameSessionService.js';
 
 export function registerControllerSocket(socket) {
   socket.on('session:join', (data, reply) => {
@@ -28,6 +28,25 @@ export function registerControllerSocket(socket) {
         playerCount: session.players.size,
       });
     }
+  });
+
+  socket.on('player:input', (data) => {
+    const player = findPlayer(socket.id);
+    if (!player) return;
+
+    // x is de richting: -1 is links, 0 is stil, 1 is rechts. Een joystick mag
+    // alles daartussen sturen. Ongeldige input negeren we zonder antwoord,
+    // want input komt heel vaak binnen.
+    const { x, jump } = data ?? {};
+    if (!Number.isFinite(x) || x < -1 || x > 1 || typeof jump !== 'boolean') return;
+
+    // nsp.to in plaats van socket.to: socket.to slaat de afzender over, en de
+    // host is zelf speler 1. We sturen alleen de gecontroleerde velden door.
+    socket.nsp.to(player.session.hostId).emit('player:input', {
+      playerNumber: player.playerNumber,
+      x,
+      jump,
+    });
   });
 
   // Na een disconnect komt dezelfde speler terug met een nieuw socket-id,
