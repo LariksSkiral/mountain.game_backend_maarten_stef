@@ -16,7 +16,8 @@ export function createSession(hostId) {
 
   // Een Set is een verzameling zonder sleutels die elke waarde maar één keer
   // bewaart: twee keer meedoen telt niet dubbel, in een array wel.
-  const session = { code, hostId, players: new Set() };
+  // De maker van de lobby speelt zelf mee en telt dus als eerste speler.
+  const session = { code, hostId, players: new Set([hostId]) };
   sessions.set(code, session);
 
   return session;
