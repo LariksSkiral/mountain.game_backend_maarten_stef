@@ -43,6 +43,19 @@ export function addPlayer(input, playerId) {
   return { session };
 }
 
+// Zoekt de sessie van een speler. De server bepaalt zo zelf de sessie en het
+// spelernummer, zodat een client zich niet als iemand anders kan voordoen.
+export function findPlayer(playerId) {
+  for (const session of sessions.values()) {
+    if (session.players.has(playerId)) {
+      // Met maximaal 2 spelers is wie niet de host is altijd speler 2.
+      return { session, playerNumber: playerId === session.hostId ? 1 : 2 };
+    }
+  }
+
+  return null;
+}
+
 // Maakt de plek vrij van een vertrokken speler. We kennen alleen het socket-id,
 // dus zoeken we in alle sessies. De host slaan we over: als die vertrekt,
 // stopt de hele sessie (removeSessionsByHost).
