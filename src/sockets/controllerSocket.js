@@ -34,17 +34,19 @@ export function registerControllerSocket(socket) {
     const player = findPlayer(socket.id);
     if (!player) return;
 
-    // x is de richting: -1 is links, 0 is stil, 1 is rechts. Een joystick mag
-    // alles daartussen sturen. Ongeldige input negeren we zonder antwoord,
-    // want input komt heel vaak binnen.
-    const { x, jump } = data ?? {};
-    if (!Number.isFinite(x) || x < -1 || x > 1 || typeof jump !== 'boolean') return;
+    // x en y zijn de richting, zoals een joystick: x van links (-1) naar rechts
+    // (1), y van achteruit (-1) naar vooruit (1). Alles daartussen mag ook.
+    // Ongeldige input negeren we zonder antwoord, want input komt heel vaak binnen.
+    const { x, y, jump } = data ?? {};
+    const isAxis = (value) => Number.isFinite(value) && value >= -1 && value <= 1;
+    if (!isAxis(x) || !isAxis(y) || typeof jump !== 'boolean') return;
 
     // nsp.to in plaats van socket.to: socket.to slaat de afzender over, en de
     // host is zelf speler 1. We sturen alleen de gecontroleerde velden door.
     socket.nsp.to(player.session.hostId).emit('player:input', {
       playerNumber: player.playerNumber,
       x,
+      y,
       jump,
     });
   });
