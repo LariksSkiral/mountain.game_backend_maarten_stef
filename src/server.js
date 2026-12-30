@@ -3,6 +3,8 @@ import 'dotenv/config';
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { connectDatabase } from './config/database.js';
+import { createSocketServer } from './config/socket.js';
+import { registerSockets } from './sockets/index.js';
 
 // process.env bevat de omgevingsvariabelen. De = erachter betekent:
 // "bestaat deze variabele niet, neem dan deze waarde."
@@ -17,6 +19,7 @@ try {
   await connectDatabase(MONGODB_URI);
 
   const httpServer = createServer(createApp(CLIENT_ORIGIN));
+  registerSockets(createSocketServer(httpServer, CLIENT_ORIGIN));
 
   httpServer.listen(PORT, () => console.log(`Server listening on http://localhost:${PORT}`));
 } catch (error) {
